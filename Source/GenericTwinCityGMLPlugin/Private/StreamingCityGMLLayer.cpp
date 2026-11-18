@@ -334,13 +334,12 @@ GenericTwin::TJobBasePtr UStreamingCityGMLLayer::LoadModelJob::Execute()
 				&&	importer->Load(m_FileName)
 				)
 			{
-				m_GeoReferencingSystem.ProjectedToEngine(importer->GetMinExtent(), m_LowerLeft);
-				m_LowerLeft.Z = 0.0;
-
-				auto transformerPtr = GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().CreateTransformer(m_Layer.m_TransformerName, m_GeoReferencingSystem, m_LowerLeft);
+				auto transformerPtr = GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().CreateTransformer(m_Layer.m_TransformerName, m_GeoReferencingSystem);
 
 				if(transformerPtr.IsValid())
 				{
+					m_LowerLeft = transformerPtr->SetReferencePoint(importer->GetMinExtent());
+					// m_Layer.m_MaxExtent = (*transformerPtr)(importer->GetMinExtent());
 					TArray<GenericTwin::SCityGMLBuilding> buildings = importer->GetBuildings(*transformerPtr, m_Layer.m_Theme);
 					m_MeshGeneratorPtr->Build(buildings, true);
 					m_MeshGeneratorPtr->CompressTextures(false);
@@ -361,14 +360,11 @@ GenericTwin::TJobBasePtr UStreamingCityGMLLayer::LoadModelJob::Execute()
 				&& importer->Load(m_FileName)
 				)
 			{
-				m_GeoReferencingSystem.ProjectedToEngine(importer->GetMinExtent(), m_LowerLeft);
-				m_LowerLeft.Z = 0.0;
-
-				auto transformerPtr = GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().CreateTransformer(m_Layer.m_TransformerName, m_GeoReferencingSystem, m_LowerLeft);
+				auto transformerPtr = GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().CreateTransformer(m_Layer.m_TransformerName, m_GeoReferencingSystem);
 
 				if (transformerPtr.IsValid())
 				{
-
+					transformerPtr->SetReferencePoint(importer->GetMinExtent());
 					TArray<GenericTwin::SCityGMLBuilding> buildings = importer->GetBuildings(*transformerPtr, "");
 
 					FCityGMLBuildingMeshGenerator meshGenerator(0.2f, FPaths::GetPath(m_FileName), 4096);

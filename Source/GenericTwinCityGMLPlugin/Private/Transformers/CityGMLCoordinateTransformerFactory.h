@@ -43,14 +43,14 @@ class GENERICTWINCITYGMLPLUGIN_API CityGMLCoordinateTransformerFactory
 {
 public:
 
-	using CreateTransformerFunc = std::function<ICityGMLCoordinateTransformPtr(AGeoReferencingSystem&, const FVector&) >;
+	using CreateTransformerFunc = std::function<ICityGMLCoordinateTransformPtr(AGeoReferencingSystem&) >;
 
     static CityGMLCoordinateTransformerFactory& GetInstance();
 
     void SetDefaultTransformer(CreateTransformerFunc TransformCreator);
     void RegisterTransformer(const FString &Name, CreateTransformerFunc TransformCreator);
 
-    ICityGMLCoordinateTransformPtr CreateTransformer(const FString &Name, AGeoReferencingSystem &GeoRefSystem, const FVector &RefPointUE);
+    ICityGMLCoordinateTransformPtr CreateTransformer(const FString &Name, AGeoReferencingSystem &GeoRefSystem);
 
 private:
 

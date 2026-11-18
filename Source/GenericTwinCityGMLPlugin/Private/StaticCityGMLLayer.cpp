@@ -28,6 +28,7 @@ THE SOFTWARE.
 
 #include "StaticCityGMLLayer.h"
 
+#include "GenericTwin.h"
 #include "TwinWorldContext.h"
 #include "Common/Configuration/ConfigurationJsonBuilder.h"
 
@@ -244,13 +245,12 @@ GenericTwin::TJobBasePtr UStaticCityGMLLayer::LoadModelJob::Execute()
 				&&	importer->Load(m_FileName)
 				)
 			{
-				m_GeoReferencingSystem.ProjectedToEngine(importer->GetMinExtent(), m_LowerLeft);
-				m_LowerLeft.Z = 0.0;
-
-				auto transformerPtr = GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().CreateTransformer(m_Layer.m_TransformerName, m_GeoReferencingSystem, m_LowerLeft);
+				auto transformerPtr = GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().CreateTransformer(m_Layer.m_TransformerName, m_GeoReferencingSystem);
 
 				if(transformerPtr.IsValid())
 				{
+					m_LowerLeft = transformerPtr->SetReferencePoint(importer->GetMinExtent());
+					
 					TArray<GenericTwin::SCityGMLBuilding> buildings = importer->GetBuildings(*transformerPtr, m_Layer.m_Theme);
 					m_MeshGeneratorPtr->Build(buildings, true);
 					m_MeshGeneratorPtr->CompressTextures(false);
@@ -298,6 +298,12 @@ void UStaticCityGMLLayer::LoadModelJob::OnJobFinished()
 		actor->SetActorHiddenInGame(!m_Layer.m_isVisible);
 		actor->SetActorLocation(m_LowerLeft);
 
+		FVector origin;
+		FVector extent;
+		actor->GetActorBounds(false, origin, extent);
+		m_Layer.m_MinExtent = origin - extent;
+		m_Layer.m_MaxExtent += origin + extent;
+
 		m_Layer.m_Actors.Add(actor);
 	}
 
@@ -333,4 +339,34 @@ void UStaticCityGMLLayer::createMaterials(UWorld *World)
 			m_WallMaterial->SetVectorParameterValue("Albedo", m_WallAlbedo);
 		}
 	}
+}
+
+bool UStaticCityGMLLayer::GetLayerExtent(FVector &MinExtent, FVector &MaxExtent, GenericTwin::ECoordinateSystem CoordinateSystem) const
+{
+	switch(CoordinateSystem)
+	{
+		case GenericTwin::ECoordinateSystem::Unreal:
+			MinExtent = m_MinExtent;
+			MaxExtent = m_MaxExtent;
+			break;
+
+		case GenericTwin::ECoordinateSystem::WGS84:
+			{
+				AGeoReferencingSystem *geoRefSystem = AGenericTwin::GetInstance()->GetWorldContext().GeoReferencingSystem;
+				FGeographicCoordinates geoLocation;
+				geoRefSystem->EngineToGeographic(m_MinExtent, geoLocation);
+				MinExtent = FVector(geoLocation.Longitude, geoLocation.Latitude, geoLocation.Altitude);
+				geoRefSystem->EngineToGeographic(m_MaxExtent, geoLocation);
+				MaxExtent = FVector(geoLocation.Longitude, geoLocation.Latitude, geoLocation.Altitude);
+			}
+			break;
+
+		case GenericTwin::ECoordinateSystem::Projected:
+			MinExtent = m_MinExtent;
+			MaxExtent = m_MaxExtent;
+			break;
+
+	}
+
+	return true;
 }

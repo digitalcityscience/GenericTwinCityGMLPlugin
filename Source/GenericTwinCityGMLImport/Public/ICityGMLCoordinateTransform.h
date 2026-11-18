@@ -39,6 +39,8 @@ public:
 	{
 	}
 
+	virtual FVector SetReferencePoint(const FVector &ReferencePoint) = 0;
+
 	virtual FVector operator() (const FVector &pos) = 0;
 };
 

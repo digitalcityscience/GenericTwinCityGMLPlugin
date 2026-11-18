@@ -57,14 +57,14 @@ void CityGMLCoordinateTransformerFactory::RegisterTransformer(const FString &Nam
 	}
 }
 
-ICityGMLCoordinateTransformPtr CityGMLCoordinateTransformerFactory::CreateTransformer(const FString &Name, AGeoReferencingSystem &GeoRefSystem, const FVector &RefPointUE)
+ICityGMLCoordinateTransformPtr CityGMLCoordinateTransformerFactory::CreateTransformer(const FString &Name, AGeoReferencingSystem &GeoRefSystem)
 {
 	if(m_Creators.Contains(Name))
 	{
-		return ICityGMLCoordinateTransformPtr(m_Creators[Name](GeoRefSystem, RefPointUE));
+		return ICityGMLCoordinateTransformPtr(m_Creators[Name](GeoRefSystem));
 	}
 
-	return m_DefaultTransformCreator ? m_DefaultTransformCreator(GeoRefSystem, RefPointUE) : ICityGMLCoordinateTransformPtr();
+	return m_DefaultTransformCreator ? m_DefaultTransformCreator(GeoRefSystem) : ICityGMLCoordinateTransformPtr();
 }
 
 }

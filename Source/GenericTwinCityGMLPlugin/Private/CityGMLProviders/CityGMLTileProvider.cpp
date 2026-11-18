@@ -104,6 +104,11 @@ void CityGMLTileProvider::ExtractBuildings(GenericTwin::SMeshSection &Walls, Gen
 				:	m_Offset(Offset)
 			{	}
 
+			FVector SetReferencePoint(const FVector& ReferencePoint) override
+			{
+				return ReferencePoint;
+			}
+
 			virtual FVector operator() (const FVector &pos)
 			{
 				FVector transformed = 100.0 * (pos - m_Offset);

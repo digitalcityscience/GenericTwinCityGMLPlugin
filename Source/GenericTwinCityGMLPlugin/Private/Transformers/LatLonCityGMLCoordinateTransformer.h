@@ -36,12 +36,18 @@ class LatLonCityGMLCoordinateTransformer	: public GenericTwin::ICityGMLCoordinat
 {
 public:
 
-	static ICityGMLCoordinateTransformPtr Create(AGeoReferencingSystem &GeoRefSystem, const FVector &RefPointUE);
+	static ICityGMLCoordinateTransformPtr Create(AGeoReferencingSystem &GeoRefSystem);
 
-	LatLonCityGMLCoordinateTransformer(AGeoReferencingSystem &geoRefSystem, const FVector &refPointUE)
+	LatLonCityGMLCoordinateTransformer(AGeoReferencingSystem &geoRefSystem)
 		:	m_GeoRefSystem(geoRefSystem)
-		,	m_RefPointUE(refPointUE)
-	{	}
+	{
+	}
+
+	FVector SetReferencePoint(const FVector &ReferencePoint) override
+	{
+		m_GeoRefSystem.GeographicToEngine(ReferencePoint, m_RefPointUE);
+		return m_RefPointUE;
+	}
 
 	virtual FVector operator() (const FVector &pos) override
 	{
@@ -57,9 +63,9 @@ private:
 	FVector					m_RefPointUE;
 };
 
-ICityGMLCoordinateTransformPtr LatLonCityGMLCoordinateTransformer::Create(AGeoReferencingSystem &GeoRefSystem, const FVector &RefPointUE)
+ICityGMLCoordinateTransformPtr LatLonCityGMLCoordinateTransformer::Create(AGeoReferencingSystem &GeoRefSystem)
 {
-	return ICityGMLCoordinateTransformPtr(new LatLonCityGMLCoordinateTransformer(GeoRefSystem, RefPointUE));
+	return ICityGMLCoordinateTransformPtr(new LatLonCityGMLCoordinateTransformer(GeoRefSystem));
 }
 
 }

@@ -88,6 +88,8 @@ public:
 	virtual const TSharedPtr<FJsonObject> GetRuntimeConfiguration() const override;
 	virtual void UpdateConfiguration(TSharedPtr<FJsonObject> UpdatedConfiguration);
 
+	virtual bool GetLayerExtent(FVector &MinExtent, FVector &MaxExtent, GenericTwin::ECoordinateSystem CoordinateSystem) const override;
+
 private:
 
 	UStaticCityGMLLayer();
@@ -119,5 +121,8 @@ private:
 	UMaterialInstanceDynamic					*m_RoofMaterial = 0;
 
 	TArray<AGenericTwinCustomMeshActor*>		m_Actors;
+
+	FVector										m_MinExtent;
+	FVector										m_MaxExtent;
 
 };
