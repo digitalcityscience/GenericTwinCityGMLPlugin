@@ -70,8 +70,7 @@ TSharedPtr<FJsonObject> UStaticCityGMLLayer::GetDefaultConfiguration()
 	{
 		ConfigurationJsonBuilder jcb;
 		jcb.Begin();
-		jcb.AddLiteralValue(TEXT("base_path"), TEXT("string"), TEXT("Directory"), false, TEXT("\"\""));
-		jcb.AddLiteralValue(TEXT("files"), TEXT("string"), TEXT("CityGML File(s)"), false, TEXT("\"\""));
+		jcb.AddLiteralValue(TEXT("file"), TEXT("string"), TEXT("CityGML File"), false, TEXT("\"\""));
 		jcb.AddStringOption(TEXT("coordinate_transformer"), TEXT("Coordinate Transformer"), false, {TEXT("Default"), TEXT("LatLonTransformer")});
 		jcb.AddLiteralValue(TEXT("theme"), TEXT("string"), TEXT("Texture Theme"), false, TEXT("\"\""));
 		jcb.AddLiteralValue(TEXT("roof_albedo"), TEXT("color"), TEXT("Dachfarbe"), false, TEXT("[0.8,0.3,0.0]"));
@@ -136,9 +135,13 @@ void UStaticCityGMLLayer::UpdateConfiguration(TSharedPtr<FJsonObject> UpdatedCon
 
 void UStaticCityGMLLayer::extractParameters(const FJsonObject &Parameters)
 {
-	if	(	Parameters.HasTypedField<EJson::String>(TEXT("base_path"))
-		&&	Parameters.HasTypedField<EJson::String>(TEXT("files"))
-		)
+	if(Parameters.HasTypedField<EJson::String>(TEXT("file")))
+	{
+		m_Files.Add( Parameters.GetStringField("file").TrimStartAndEnd().TrimChar( TCHAR('"')) );
+	}
+	else if	(	Parameters.HasTypedField<EJson::String>(TEXT("base_path"))
+			&&	Parameters.HasTypedField<EJson::String>(TEXT("files"))
+			)
 	{
 		m_BasePath = Parameters.GetStringField("base_path");
 		FString files = Parameters.GetStringField("files");
@@ -146,7 +149,10 @@ void UStaticCityGMLLayer::extractParameters(const FJsonObject &Parameters)
 		files.ParseIntoArray(parts, TEXT(","));
 		for(const auto &p : parts)
 			m_Files.Add( p.TrimStartAndEnd() );
+	}
 
+	if(m_Files.IsEmpty() == false)
+	{
 		if (Parameters.HasTypedField<EJson::String>(TEXT("coordinate_transformer")))
 			m_TransformerName = Parameters.GetStringField("coordinate_transformer");
 
