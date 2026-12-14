@@ -251,6 +251,7 @@ GenericTwin::TJobBasePtr UStaticCityGMLLayer::LoadModelJob::Execute()
 				&&	importer->Load(m_FileName)
 				)
 			{
+				STATUS_MESSAGE(Info, TEXT("CityGML file %s loaded"), *(m_Layer.m_Files[m_Layer.m_nextFileToLoad]));
 				auto transformerPtr = GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().CreateTransformer(m_Layer.m_TransformerName, m_GeoReferencingSystem);
 
 				if(transformerPtr.IsValid())
@@ -265,6 +266,10 @@ GenericTwin::TJobBasePtr UStaticCityGMLLayer::LoadModelJob::Execute()
 						m_MeshGeneratorPtr->SaveToCache(m_FileName, m_LowerLeft);
 				}
 
+			}
+			else
+			{
+				STATUS_MESSAGE(Warning, TEXT("Couldn't load CityGML file %s"), *(m_Layer.m_Files[m_Layer.m_nextFileToLoad]));
 			}
 		}
 	}
@@ -311,6 +316,8 @@ void UStaticCityGMLLayer::LoadModelJob::OnJobFinished()
 		m_Layer.m_MaxExtent += origin + extent;
 
 		m_Layer.m_Actors.Add(actor);
+
+		STATUS_MESSAGE(Info, TEXT("CityGML file %s added to scene"), *(m_Layer.m_Files[m_Layer.m_nextFileToLoad]));
 	}
 
 	m_Layer.m_isFilePending = false;
