@@ -40,7 +40,7 @@ THE SOFTWARE.
 
 void FGenericTwinCityGMLPluginModule::StartupModule()
 {
-	LayerRepository::GetInstance().RegisterLayer(UStaticCityGMLLayer::GetLayerMetaData(), &UStaticCityGMLLayer::Create, &UStaticCityGMLLayer::GetDefaultConfiguration);
+	LayerRepository::GetInstance().RegisterLayer(UStaticCityGMLLayer::GetLayerMetaData(), &UStaticCityGMLLayer::Create, &UStaticCityGMLLayer::GetDefaultConfiguration, &UStaticCityGMLLayer::GetCreationConfiguration);
 	LayerRepository::GetInstance().RegisterLayer(UStreamingCityGMLLayer::GetLayerMetaData(), &UStreamingCityGMLLayer::Create, &UStreamingCityGMLLayer::GetDefaultConfiguration);
 
 	GenericTwin::CityGMLCoordinateTransformerFactory::GetInstance().SetDefaultTransformer(&GenericTwin::DefaultCityGMLCoordinateTransform::Create);

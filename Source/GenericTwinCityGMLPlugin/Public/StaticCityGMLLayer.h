@@ -29,6 +29,7 @@ THE SOFTWARE.
 
 #include "Layers/LayerBase.h"
 #include "Layers/LayerTypes.h"
+#include "Layers/LayerRepository.h"
 
 #include "Common/JobQueue/GenericTwinJobBase.h"
 #include "Common/BaseTypes.h"
@@ -73,6 +74,7 @@ public:
 
 	static const SLayerMetaData& GetLayerMetaData();
 	static TSharedPtr<FJsonObject> GetDefaultConfiguration();
+	static void GetCreationConfiguration(FTwinWorldContext &TwinWorldCtx, int32 CurrentStep, const TSharedPtr<FJsonObject> &AccumulatedParameters, LayerRepository::OnCreationConfigCompleteFunc OnComplete);
 	static ULayerBase* Create(FTwinWorldContext &TwinWorldCtx, const TSharedPtr<FJsonObject> &Parameters);
 
 	virtual ~UStaticCityGMLLayer();

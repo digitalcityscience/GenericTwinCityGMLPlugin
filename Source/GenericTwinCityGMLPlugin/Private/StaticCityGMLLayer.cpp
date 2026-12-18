@@ -36,6 +36,7 @@ THE SOFTWARE.
 #include "ICityGMLCoordinateTransform.h"
 
 #include "CityGMLBuildingMeshGenerator.h"
+#include "CityGMLPreCheck.h"
 #include "Transformers/CityGMLCoordinateTransformerFactory.h"
 
 #include "Utils/FilePathUtils.h"
@@ -79,6 +80,122 @@ TSharedPtr<FJsonObject> UStaticCityGMLLayer::GetDefaultConfiguration()
 	}
 
 	return defaultConfig;
+}
+
+namespace
+{
+	const FString StaticCityGMLNoThemeOption(TEXT("<None>"));
+
+	class FCityGMLPreCheckJob : public GenericTwin::JobBase
+	{
+	public:
+
+		FCityGMLPreCheckJob(const FString &RawFilePath, const FString &AbsoluteFilePath, LayerRepository::OnCreationConfigCompleteFunc OnComplete)
+			: JobBase(GenericTwin::EJobType::Background)
+			, m_RawFilePath(RawFilePath)
+			, m_AbsoluteFilePath(AbsoluteFilePath)
+			, m_OnComplete(MoveTemp(OnComplete))
+		{
+		}
+
+		virtual GenericTwin::TJobBasePtr Execute() override
+		{
+			m_Result = GenericTwin::FCityGMLPreCheck::InspectFile(m_AbsoluteFilePath);
+			return GenericTwin::TJobBasePtr();
+		}
+
+		virtual void OnJobFinished() override
+		{
+			if (!m_OnComplete)
+			{
+				return;
+			}
+
+			if (!m_Result.bSuccess)
+			{
+				m_OnComplete(false, m_Result.ErrorMessage, true, TSharedPtr<FJsonObject>());
+				return;
+			}
+
+			const TArray<FString> transformers = { TEXT("Default"), TEXT("LatLonTransformer") };
+			const int32 selectedTransformerIdx = (m_Result.RecommendedTransformer == TEXT("LatLonTransformer")) ? 1 : 0;
+
+			TArray<FString> themes;
+			themes.Add(StaticCityGMLNoThemeOption);
+			themes.Append(m_Result.AvailableThemes);
+			const int32 selectedThemeIdx = themes.Num() > 1 ? 1 : 0;
+
+			const FString displaySRS = m_Result.DetectedSRS.IsEmpty()
+				? TEXT("Unknown (not specified in file)")
+				: m_Result.DetectedSRS;
+
+			ConfigurationJsonBuilder jcb;
+			jcb.Begin();
+			jcb.SetStepTitle(TEXT("Import Settings"));
+			jcb.AddStringValue(TEXT("file"), TEXT("string"), TEXT("CityGML File"), false, m_RawFilePath, true);
+			jcb.AddStringValue(TEXT("detected_srs"), TEXT("string"), TEXT("Coordinate System (SRS)"), false, displaySRS, true);
+			jcb.AddStringOption(TEXT("coordinate_transformer"), TEXT("Coordinate Transformer"), false, transformers, selectedTransformerIdx);
+			jcb.AddStringOption(TEXT("theme"), TEXT("Texture Theme"), false, themes, selectedThemeIdx);
+			jcb.AddLiteralValue(TEXT("roof_albedo"), TEXT("color"), TEXT("Dachfarbe"), false, TEXT("[0.8,0.3,0.0]"));
+			jcb.AddLiteralValue(TEXT("wall_albedo"), TEXT("color"), TEXT("Wandfarbe"), false, TEXT("[0.4,0.4,0.4]"));
+
+			TSharedPtr<FJsonObject> stepConfig = jcb.Finalize();
+			m_OnComplete(true, FString(), false, stepConfig);
+		}
+
+	private:
+
+		FString											m_RawFilePath;
+		FString											m_AbsoluteFilePath;
+		LayerRepository::OnCreationConfigCompleteFunc	m_OnComplete;
+		GenericTwin::FCityGMLPreCheckResult				m_Result;
+	};
+}
+
+void UStaticCityGMLLayer::GetCreationConfiguration(FTwinWorldContext &TwinWorldCtx, int32 CurrentStep, const TSharedPtr<FJsonObject> &AccumulatedParameters, LayerRepository::OnCreationConfigCompleteFunc OnComplete)
+{
+	if (!OnComplete)
+	{
+		return;
+	}
+
+	if (CurrentStep == 0)
+	{
+		FString previousFile;
+		if (AccumulatedParameters.IsValid() && AccumulatedParameters->HasTypedField<EJson::String>(TEXT("file")))
+		{
+			previousFile = AccumulatedParameters->GetStringField(TEXT("file"));
+		}
+
+		ConfigurationJsonBuilder jcb;
+		jcb.Begin();
+		jcb.SetStepTitle(TEXT("Select CityGML File"));
+		jcb.AddStringValue(TEXT("file"), TEXT("string"), TEXT("CityGML File"), false, previousFile);
+		OnComplete(true, FString(), true, jcb.Finalize());
+		return;
+	}
+
+	if (CurrentStep == 1)
+	{
+		FString rawFilePath;
+		if (AccumulatedParameters.IsValid() && AccumulatedParameters->HasTypedField<EJson::String>(TEXT("file")))
+		{
+			rawFilePath = AccumulatedParameters->GetStringField(TEXT("file")).TrimStartAndEnd().TrimChar(TCHAR('"'));
+		}
+
+		if (rawFilePath.IsEmpty())
+		{
+			OnComplete(false, TEXT("Please enter a CityGML file path."), true, TSharedPtr<FJsonObject>());
+			return;
+		}
+
+		const FString absolutePath = GenericTwin::FPathUtils::MakeAbsolutPath(rawFilePath, FPaths::LaunchDir());
+		TSharedPtr<FCityGMLPreCheckJob> preCheckJob(new FCityGMLPreCheckJob(rawFilePath, absolutePath, MoveTemp(OnComplete)));
+		FGenericTwinJobDispatcher::DispatchJob(preCheckJob);
+		return;
+	}
+
+	OnComplete(false, FString::Printf(TEXT("Invalid creation step: %d"), CurrentStep), false, TSharedPtr<FJsonObject>());
 }
 
 ULayerBase* UStaticCityGMLLayer::Create(FTwinWorldContext &TwinWorldCtx, const TSharedPtr<FJsonObject> &Parameters)
@@ -157,7 +274,10 @@ void UStaticCityGMLLayer::extractParameters(const FJsonObject &Parameters)
 			m_TransformerName = Parameters.GetStringField("coordinate_transformer");
 
 		if (Parameters.HasTypedField<EJson::String>(TEXT("theme")))
-			m_Theme = Parameters.GetStringField("theme");
+		{
+			const FString themeValue = Parameters.GetStringField("theme").TrimStartAndEnd();
+			m_Theme = (themeValue == StaticCityGMLNoThemeOption) ? FString() : themeValue;
+		}
 
 
 		if (Parameters.HasTypedField<EJson::Array>(TEXT("wall_albedo")))
