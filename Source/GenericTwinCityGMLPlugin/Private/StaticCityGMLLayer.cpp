@@ -366,6 +366,7 @@ GenericTwin::TJobBasePtr UStaticCityGMLLayer::LoadModelJob::Execute()
 			||	m_MeshGeneratorPtr->LoadFromCache(m_FileName, m_LowerLeft) == false
 			)
 		{
+			STATUS_MESSAGE_PERSISTENT(Info, TEXT("Loading CityGML file %s"), *(m_Layer.m_Files[m_Layer.m_nextFileToLoad]));
 			TSharedPtr<GenericTwin::ICityGMLImporter> importer = FGenericTwinCityGMLImportModule::GetImporter();
 			if	(	importer
 				&&	importer->Load(m_FileName)
@@ -378,12 +379,15 @@ GenericTwin::TJobBasePtr UStaticCityGMLLayer::LoadModelJob::Execute()
 				{
 					m_LowerLeft = transformerPtr->SetReferencePoint(importer->GetMinExtent());
 					
+					STATUS_MESSAGE_PERSISTENT(Info, TEXT("Processing CityGML file ..."));
 					TArray<GenericTwin::SCityGMLBuilding> buildings = importer->GetBuildings(*transformerPtr, m_Layer.m_Theme);
 					m_MeshGeneratorPtr->Build(buildings, true);
 					m_MeshGeneratorPtr->CompressTextures(false);
 
 					if(m_Layer.m_DisableCaching == false)
 						m_MeshGeneratorPtr->SaveToCache(m_FileName, m_LowerLeft);
+
+					STATUS_MESSAGE(Info, TEXT("Processing CityGML file finished"));
 				}
 
 			}
@@ -438,6 +442,10 @@ void UStaticCityGMLLayer::LoadModelJob::OnJobFinished()
 		m_Layer.m_Actors.Add(actor);
 
 		STATUS_MESSAGE(Info, TEXT("CityGML file %s added to scene"), *(m_Layer.m_Files[m_Layer.m_nextFileToLoad]));
+	}
+	else
+	{
+		STATUS_MESSAGE(Info, TEXT("Failed to create CityGML - Actor"));
 	}
 
 	m_Layer.m_isFilePending = false;
